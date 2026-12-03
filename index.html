@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kalkulator Backbone DWDM 100 Gbps</title>
+    <!-- 1. BAGIAN CSS: Mengatur Desain Tampilan -->
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #003366; text-align: center; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 14px; }
+        input, select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; }
+        button { width: 100%; padding: 12px; background-color: #0056b3; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #004494; }
+        .hasil { margin-top: 20px; padding: 15px; background-color: #eef5ff; border-left: 5px solid #0056b3; display: none; }
+        .layak { color: green; font-weight: bold; }
+        .tidak-layak { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<!-- 2. BAGIAN HTML: Kerangka Form Input -->
+<div class="container">
+    <h2>Kalkulator Link Budget DWDM 100 Gbps</h2>
+    
+    <div class="form-group">
+        <label>Daya Pancar Tx (dBm):</label>
+        <input type="number" id="ptx" value="0" step="0.1">
+    </div>
+    <div class="form-group">
+        <label>Panjang Serat Optik L (km):</label>
+        <input type="number" id="jarak" value="80" step="1">
+    </div>
+    <div class="form-group">
+        <label>Redaman Serat G.652.D (dB/km):</label>
+        <input type="number" id="alpha_serat" value="0.20" step="0.01">
+    </div>
+    <div class="form-group">
+        <label>Total Loss Konektor, Splice, MUX & DEMUX (dB):</label>
+        <input type="number" id="loss_pasif" value="8.20" step="0.1">
+    </div>
+    <div class="form-group">
+        <label>Penguatan EDFA / Gain (dB) [Isi 0 jika Tanpa EDFA]:</label>
+        <input type="number" id="gain_edfa" value="20" step="0.5">
+    </div>
+    <div class="form-group">
+        <label>Sensitivitas Penerima (dBm):</label>
+        <input type="number" id="psens" value="-24" step="0.5">
+    </div>
+
+    <button onclick="hitungLinkBudget()">Hitung Kelayakan Link</button>
+
+    <!-- Area Tampilan Hasil -->
+    <div class="hasil" id="kotak_hasil">
+        <h3>Hasil Perhitungan:</h3>
+        <p id="out_loss"></p>
+        <p id="out_prx"></p>
+        <p id="out_margin"></p>
+        <p id="out_status"></p>
+        <hr>
+        <p id="out_risetime"></p>
+    </div>
+</div>
+
+<!-- 3. BAGIAN JAVASCRIPT: Logika Rumus Matematis -->
+<script>
+    function hitungLinkBudget() {
+        // A. Ambil angka dari kotak input HTML
+        let ptx = parseFloat(document.getElementById("ptx").value);
+        let L = parseFloat(document.getElementById("jarak").value);
+        let alpha = parseFloat(document.getElementById("alpha_serat").value);
+        let lossPasif = parseFloat(document.getElementById("loss_pasif").value);
+        let gain = parseFloat(document.getElementById("gain_edfa").value);
+        let psens = parseFloat(document.getElementById("psens").value);
+
+        // B. Rumus Power Link Budget (Sesuai Bab II & IV)
+        let alphaTotal = (L * alpha) + lossPasif;
+        let prx = ptx - alphaTotal + gain;
+        let margin = prx - psens;
+
+        // C. Rumus Rise Time Budget (100 Gbps NRZ, D = 17 ps/nm.km, lebar spektral = 0.001 nm)
+        let tf = 17 * 0.001 * L;
+        let tsis = Math.sqrt(Math.pow(2.5, 2) + Math.pow(2.5, 2) + Math.pow(tf, 2));
+
+        // D. Tampilkan hasil ke layar HTML
+        document.getElementById("kotak_hasil").style.display = "block";
+        document.getElementById("out_loss").innerHTML = "Total Redaman (αT): <b>" + alphaTotal.toFixed(2) + " dB</b>";
+        document.getElementById("out_prx").innerHTML = "Daya Terima (Prx): <b>" + prx.toFixed(2) + " dBm</b>";
+        document.getElementById("out_margin").innerHTML = "Margin Daya (M): <b>" + margin.toFixed(2) + " dB</b>";
+
+        // Evaluasi Syarat Kelayakan (Margin >= 3 dB)
+        if (margin >= 3.0) {
+            document.getElementById("out_status").innerHTML = "Status: <span class='layak'>LAYAK (Memenuhi Standar)</span>";
+        } else {
+            document.getElementById("out_status").innerHTML = "Status: <span class='tidak-layak'>TIDAK LAYAK (Margin < 3 dB)</span>";
+        }
+
+        document.getElementById("out_risetime").innerHTML = "Rise Time Sistem (tsis): <b>" + tsis.toFixed(2) + " ps</b> (Batas Max NRZ 100G: 7.00 ps)";
+    }
+</script>
+
+</body>
+</html>
